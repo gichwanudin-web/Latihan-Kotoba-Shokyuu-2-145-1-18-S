@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Kotoba - Bab 15 - Sesi 1 PG</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255,255,255,0.95);
+            border-radius: 25px;
+            padding: 35px 30px;
+            max-width: 750px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        .container::before {
+            content: '';
+            display: block;
+            height: 6px;
+            background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            border-radius: 25px 25px 0 0;
+            margin: -35px -30px 20px -30px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .title { font-size: 18px; font-weight: 700; color: #1a1a2e; }
+        .title span { color: #e94560; }
+        .stats { display: flex; gap: 12px; font-size: 13px; font-weight: 600; color: #555; }
+        .stats div { background: #f0f0f0; padding: 3px 12px; border-radius: 20px; }
+        .stats .num { color: #e94560; font-size: 16px; }
+        .session-badge {
+            background: #e94560;
+            color: white;
+            padding: 5px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+        }
+        .session-badge .sub { font-weight: 400; font-size: 12px; }
+        .progress-bar { width: 100%; height: 6px; background: #e0e0e0; border-radius: 10px; margin-bottom: 15px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #e94560, #feca57); border-radius: 10px; transition: width 0.4s; width: 0%; }
+        .timer-container { text-align: center; margin-bottom: 12px; }
+        .timer {
+            display: inline-block;
+            font-size: 36px;
+            font-weight: 700;
+            color: #1a1a2e;
+            background: #f8f9fa;
+            padding: 2px 20px;
+            border-radius: 12px;
+            min-width: 70px;
+        }
+        .timer.warning { color: #e94560; animation: blink 0.8s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        .question-number { font-size: 12px; color: #888; text-align: center; margin-bottom: 4px; }
+        .question-text {
+            font-size: 26px;
+            font-weight: 700;
+            color: #1a1a2e;
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 18px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .question-text .ind { color: #2c3e50; }
+        .question-text .jp { color: #e94560; }
+        .question-text .kanji { color: #9b59b6; font-size: 36px; }
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        @media (max-width: 500px) { .options { grid-template-columns: 1fr; } }
+        .option-btn {
+            padding: 14px 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #1a1a2e;
+            transition: all 0.3s;
+            text-align: center;
+            word-break: break-word;
+        }
+        .option-btn:hover:not(.disabled) {
+            border-color: #e94560;
+            background: #fff5f5;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(233,69,96,0.15);
+        }
+        .option-btn.correct { border-color: #2ecc71; background: #d4edda; color: #155724; }
+        .option-btn.wrong { border-color: #e74c3c; background: #f8d7da; color: #721c24; }
+        .option-btn.disabled { cursor: not-allowed; opacity: 0.7; }
+        .option-btn.show-correct { border-color: #2ecc71; background: #d4edda; }
+        .feedback {
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-weight: 600;
+            font-size: 15px;
+            display: none;
+            min-height: 42px;
+        }
+        .feedback.show { display: block; }
+        .feedback.correct { background: #d4edda; color: #155724; }
+        .feedback.wrong { background: #f8d7da; color: #721c24; }
+        .btn-next {
+            display: none;
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #e94560, #c0392b);
+            color: white;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-next:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(233,69,96,0.35); }
+        .result-screen { display: none; text-align: center; padding: 15px 0; }
+        .result-screen .score-circle {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e94560, #feca57);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            box-shadow: 0 10px 40px rgba(233,69,96,0.3);
+        }
+        .result-screen .score-circle .score-text { font-size: 42px; font-weight: 800; color: white; }
+        .result-screen .score-circle .score-text small { font-size: 18px; font-weight: 400; }
+        .result-screen h2 { font-size: 22px; color: #e94560; margin-bottom: 5px; }
+        .result-screen h3 { font-size: 20px; color: #1a1a2e; margin-bottom: 5px; }
+        .result-screen p { color: #666; font-size: 15px; margin-bottom: 5px; }
+        .result-screen .wrong-list {
+            margin-top: 15px;
+            text-align: left;
+            background: #f8f9fa;
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .result-screen .wrong-list .item { padding: 5px 0; border-bottom: 1px solid #eee; font-size: 13px; }
+        .result-screen .wrong-list .item:last-child { border-bottom: none; }
+        .btn-restart {
+            margin-top: 15px;
+            padding: 12px 40px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #e94560, #c0392b);
+            color: white;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-restart:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(233,69,96,0.35); }
+        .start-screen { text-align: center; padding: 15px 0; }
+        .start-screen h1 { font-size: 24px; color: #1a1a2e; margin-bottom: 5px; }
+        .start-screen h1 span { color: #e94560; }
+        .start-screen p { color: #666; font-size: 15px; margin-bottom: 5px; }
+        .start-screen .rules {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 12px 18px;
+            margin: 12px 0 20px;
+            text-align: left;
+            font-size: 14px;
+            color: #555;
+        }
+        .start-screen .rules li { margin: 4px 0; list-style: none; }
+        .btn-start {
+            padding: 14px 50px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #e94560, #c0392b);
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-start:hover { transform: translateY(-3px); box-shadow: 0 10px 35px rgba(233,69,96,0.4); }
+        .hidden { display: none !important; }
+        .session-info {
+            text-align: center;
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+        .identitas-form {
+            text-align: center;
+            padding: 20px 0 10px 0;
+        }
+        .form-group {
+            margin-bottom: 14px;
+            text-align: left;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 4px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            color: #1a1a2e;
+            background: white;
+            transition: border-color 0.3s;
+            outline: none;
+        }
+        .form-group input:focus {
+            border-color: #e94560;
+            box-shadow: 0 0 0 3px rgba(233,69,96,0.15);
+        }
+        .btn-submit-identitas {
+            padding: 14px 50px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #e94560, #c0392b);
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        .btn-submit-identitas:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(233,69,96,0.35);
+        }
+        .btn-submit-identitas:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .error-msg {
+            color: #e74c3c;
+            font-size: 13px;
+            margin-top: 8px;
+            display: none;
+        }
+        .error-msg.show { display: block; }
+        .logo-pembuka {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 0 auto 15px;
+            display: block;
+            border: 4px solid #e94560;
+            box-shadow: 0 8px 25px rgba(233,69,96,0.3);
+        }
+        .save-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #2ecc71;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .save-indicator.show { opacity: 1; }
+        @media (max-width: 500px) {
+            .logo-pembuka { width: 140px; height: 140px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="save-indicator" id="saveIndicator">💾 Tersimpan</div>
+
+<div class="container" id="app">
+
+    <div class="start-screen" id="startScreen">
+        <img src="logo.png" alt="Logo Kuis" class="logo-pembuka">
+        <h1>Kuis <span>Kotoba</span></h1>
+        <p>Bab 15 - Wisata, Budaya & Teknologi 🌏</p>
+        
+        <div class="identitas-form">
+            <div class="form-group">
+                <label for="inputNama">👤 Nama Lengkap</label>
+                <input type="text" id="inputNama" placeholder="Masukkan nama Anda...">
+            </div>
+            <div class="form-group">
+                <label for="inputKelas">🏫 Kelas</label>
+                <input type="text" id="inputKelas" placeholder="Masukkan kelas Anda...">
+            </div>
+            <div id="errorIdentitas" class="error-msg">⚠️ Nama dan kelas harus diisi!</div>
+            <button class="btn-submit-identitas" id="btnMulai" onclick="submitIdentitas()">Mulai Kuis 🚀</button>
+        </div>
+        
+        <div class="rules" style="margin-top:15px;">
+            <li>📝 <strong>145 soal</strong> (Indonesia → Jepang/Hiragana)</li>
+            <li>🇮🇩→🇯🇵 <strong>Sesi 1:</strong> 145 soal PG</li>
+            <li>⏱️ <strong>10 detik</strong> per soal</li>
+        </div>
+    </div>
+
+    <div id="quizScreen" class="hidden">
+        <div class="header">
+            <div class="title">📚 Kuis <span>Bab 15</span></div>
+            <div class="stats">
+                <div>✅ <span class="num" id="correctCount">0</span></div>
+                <div>📌 <span class="num" id="currentNum">1</span>/<span id="totalNum">145</span></div>
+            </div>
+        </div>
+        
+        <div class="session-badge" id="sessionBadge">
+            🇮🇩→🇯🇵 <span class="sub">Sesi 1 • PG</span>
+        </div>
+        
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="timer-container"><div class="timer" id="timerDisplay">10</div></div>
+        <div class="question-number" id="qNumber">Soal 1 dari 145</div>
+        <div class="session-info" id="sessionInfo">🇮🇩 Indonesia → 🇯🇵 Jepang (Pilih jawaban)</div>
+        
+        <div class="question-text" id="questionText">
+            <span id="mainText">Apapun</span>
+        </div>
+        
+        <div class="options" id="optionsContainer"></div>
+        <div class="feedback" id="feedback"></div>
+        <button class="btn-next" id="btnNext" onclick="nextQuestion()">Soal Berikutnya →</button>
+    </div>
+
+    <div class="result-screen" id="resultScreen">
+        <div class="score-circle"><div class="score-text"><span id="finalScore">0</span><small>/145</small></div></div>
+        <h2 id="resultName">👤 Nama Siswa</h2>
+        <h3 id="resultTitle">Luar Biasa! 🌟</h3>
+        <p id="resultDesc">Kamu hebat dalam kosakata Bab 15!</p>
+        <div style="display:flex;justify-content:center;gap:15px;margin:10px 0;font-size:13px;color:#555;flex-wrap:wrap;">
+            <span>Sesi 1: <strong id="score1">0</strong>/145</span>
+        </div>
+        <div class="wrong-list" id="wrongList"><div class="item">✅ Semua jawaban benar! 🎉</div></div>
+        <div style="margin-top:12px;font-size:14px;color:#2ecc71;" id="saveStatus">
+            💾 Menyimpan data...
+        </div>
+        <button class="btn-restart" onclick="restartQuiz()">🔄 Ulangi Kuis</button>
+    </div>
+</div>
+
+<script>
+// ===== SESI 1: KOSAKATA (140 SOAL) =====
+const KOTOBA = [
+    { q: "Apapun", a: "何でも（なんでも）", b: "どこでも", c: "どれでも", d: "いつでも", answer: "a" },
+    { q: "Paling", a: "一番（いちばん）", b: "いろいろ", c: "だるい", d: "がんばる", answer: "a" },
+    { q: "Destinasi wisata", a: "観光地（かんこうち）", b: "首都（しゅと）", c: "都会（とかい）", d: "田舎（いなか）", answer: "a" },
+    { q: "Dataran tinggi", a: "高原（こうげん）", b: "草原（そうげん）", c: "ジャングル", d: "観光地（かんこうち）", answer: "a" },
+    { q: "Tamu; Pengunjung", a: "お客さん（おきゃくさん）", b: "奥さん（おくさん）", c: "観光客（かんこうきゃく）", d: "友だち（ともだち）", answer: "a" },
+    { q: "Penanggung Jawab", a: "担当（たんとう）", b: "申込み（もうしこみ）", c: "手続き（てつづき）", d: "仕事（しごと）", answer: "a" },
+    { q: "Wisata kuliner", a: "食べ歩き（たべあるき）", b: "乾杯（かんぱい）", c: "食べる（たべる）", d: "送別会（そうべつかい）", answer: "a" },
+    { q: "Padang pasir", a: "砂漠（さばく）", b: "川（かわ）", c: "畑（はたけ）", d: "森（もり）", answer: "a" },
+    { q: "Utara", a: "北（きた）", b: "東（ひがし）", c: "西（にし）", d: "南（みなみ）", answer: "a" },
+    { q: "Timur", a: "東（ひがし）", b: "北（きた）", c: "西（にし）", d: "南（みなみ）", answer: "a" },
+    { q: "Bertambah", a: "増える（ふえる）", b: "簡単に（かんたんに）", c: "できれば", d: "それなら", answer: "a" },
+    { q: "Mengenakan pakaian", a: "着る（きる）", b: "かける", c: "かぶる", d: "書く（かく）", answer: "a" },
+    { q: "Tegas", a: "厳しい（きびしい）", b: "こわい", c: "まじめ", d: "はじめ", answer: "a" },
+    { q: "Memakai (sepatu)", a: "はく", b: "着る（きる）", c: "する", d: "はやす", answer: "a" },
+    { q: "Bayi", a: "赤ちゃん（あかちゃん）", b: "息子（むすこ）", c: "男の子（おとこのこ）", d: "孫（まご）", answer: "a" },
+    { q: "Bahkan sekarang", a: "今でも（いまでも）", b: "きっかけ", c: "今度（こんど）", d: "演技（えんぎ）", answer: "a" },
+    { q: "Keren", a: "かっこいい", b: "上手（じょうず）", c: "元気（げんき）", d: "見た目（みため）", answer: "a" },
+    { q: "Kali ini", a: "今度（こんど）", b: "ほら", c: "まず", d: "はじめ", answer: "a" },
+    { q: "Khawatir", a: "心配する（しんぱいする）", b: "笑う（わらう）", c: "びっくりする", d: "泣く（なく）", answer: "a" },
+    { q: "Terkejut", a: "驚く（おどろく）", b: "退屈な（たいくつな）", c: "笑う（わらう）", d: "びっくりする", answer: "a" },
+    { q: "memesan", a: "注文する（ちゅうもんする）", b: "会計する（かいけいする）", c: "呼ぶ（よぶ）", d: "決まる（きまる）", answer: "a" },
+    { q: "Populer", a: "人気がある（にんきがある）", b: "おすすめ", c: "日替わり（ひがわり）", d: "定食（ていしょく）", answer: "a" },
+    { q: "Lainnya", a: "ほかの", b: "普通（ふつう）", c: "平日（へいじつ）", d: "特に（とくに）", answer: "a" },
+    { q: "Terlebih dahulu", a: "先に（さきに）", b: "まちがい", c: "別々（べつべつ）", d: "ごいっしょ", answer: "a" },
+    { q: "Dapat digunakan", a: "利用可能（りようかのう）", b: "賞味期限（しょうみきげん）", c: "消費期限（しょうひきげん）", d: "有効期限（ゆうこうきげん）", answer: "a" },
+    { q: "Penggunaan; pemakaian", a: "使用（しよう）", b: "料理（りょうり）", c: "理由（りゆう）", d: "説明（せつめい）", answer: "a" },
+    { q: "Hanya pada hari kerja", a: "平日のみ（へいじつのみ）", b: "自由（じゆう）", c: "日替わり（ひがわり）", d: "おすすめ", answer: "a" },
+    { q: "Datang", a: "来る（くる）", b: "おすすめ", c: "普通（ふつう）", d: "選択する（せんたくする）", answer: "a" },
+    { q: "menggodok; merebus", a: "煮る（にる）", b: "揚げる（あげる）", c: "いためる", d: "蒸す（むす）", answer: "a" },
+    { q: "Menumis", a: "いためる", b: "混ぜる（まぜる）", c: "巻く（まく）", d: "むく", answer: "a" },
+    { q: "Porsi; banyaknya", a: "ボリューム", b: "固い（かたい）", c: "その他（そのた）", d: "リーズナブル", answer: "a" },
+    { q: "Masuk Akal", a: "リーズナブル", b: "甘辛い（あまからい）", c: "そのまま", d: "どれも", answer: "a" },
+    { q: "Mencampurkan", a: "混ぜる（まぜる）", b: "つける", c: "巻く（まく）", d: "できる", answer: "a" },
+    { q: "Memasukkan; menambahkan", a: "入れる（いれる）", b: "むく", c: "切る（きる）", d: "のせる", answer: "a" },
+    { q: "Begitu saja", a: "そのまま", b: "本物（ほんもの）", c: "新しい（あたらしい）", d: "看板（かんばん）", answer: "a" },
+    { q: "Sekitar; dekat sini", a: "このあたり", b: "こうやって", c: "一度に（いちどに）", d: "やっている", answer: "a" },
+    { q: "Sebegitu banyak", a: "そんなに", b: "送る（おくる）", c: "そのまま", d: "この辺（このへん）", answer: "a" },
+    { q: "Danau", a: "湖（みずうみ）", b: "海外（かいがい）", c: "スキー場（スキーじょう）", d: "土地（とち）", answer: "a" },
+    { q: "Populer", a: "人気がある（にんきがある）", b: "たくさん", c: "豊か（ゆたか）", d: "いろいろ", answer: "a" },
+    { q: "Taman hiburan", a: "遊園地（ゆうえんち）", b: "水族館（すいぞくかん）", c: "旅館（りょかん）", d: "旅行（りょこう）", answer: "a" },
+    { q: "Rental; penyewaan sepeda", a: "レンタサイクル", b: "交通（こうつう）", c: "手段（しゅだん）", d: "飛行機（ひこうき）", answer: "a" },
+    { q: "Berangkat", a: "出発する（しゅっぱつする）", b: "計画する（けいかくする）", c: "準備する（じゅんびする）", d: "混んでいる（こんでいる）", answer: "a" },
+    { q: "Nikko", a: "日光（にっこう）", b: "沖縄（おきなわ）", c: "日焼け（ひやけ）", d: "紅葉（こうよう）", answer: "a" },
+    { q: "Mengecek; mencari tahu", a: "調べる（しらべる）", b: "撮る（とる）", c: "建てる（たてる）", d: "立てる（たてる）", answer: "a" },
+    { q: "Wisata", a: "旅行（りょこう）", b: "日帰り（ひがえり）", c: "1日中（いちにちじゅう）", d: "日々（ひび）", answer: "a" },
+    { q: "Rinci; mendetail", a: "詳しい（くわしい）", b: "意外に（いがいに）", c: "いつか", d: "かなり", answer: "a" },
+    { q: "Kerusakan lampu lalu lintas", a: "信号故障（しんごうこしょう）", b: "人身事故（じんしんじこ）", c: "運転見合わせ（うんてんみあわせ）", d: "遅れ（おくれ）", answer: "a" },
+    { q: "berpindah; transfer", a: "乗り換える（のりかえる）", b: "発車する（はっしゃする）", c: "到着する（とうちゃくする）", d: "遅れる（おくれる）", answer: "a" },
+    { q: "Menyegarkan perasaan", a: "気持ちいい（きもちいい）", b: "びっくりする", c: "感動する（かんどうする）", d: "驚く（おどろく）", answer: "a" },
+    { q: "Takut", a: "こわい", b: "残念な（ざんねんな）", c: "困る（こまる）", d: "壊れる（こわれる）", answer: "a" },
+    { q: "Kaget", a: "びっくりする", b: "感動する（かんどうする）", c: "疲れる（つかれる）", d: "気持ちいい（きもちいい）", answer: "a" },
+    { q: "Menginap", a: "泊まる（とまる）", b: "あきらめる", c: "混む（こむ）", d: "驚く（おどろく）", answer: "a" },
+    { q: "Kilauan", a: "きらきら", b: "描く（えがく）", c: "光る（ひかる）", d: "歩く（あるく）", answer: "a" },
+    { q: "Tiket kereta jenis ekspres", a: "特急券（とっきゅうけん）", b: "接近（せっきん）", c: "指定席（していせき）", d: "自由席（じゆうせき）", answer: "a" },
+    { q: "Green car; gerbong kelas utama", a: "グリーン車（グリーンしゃ）", b: "通路側（つうろがわ）", c: "列車（れっしゃ）", d: "乗車（じょうしゃ）", answer: "a" },
+    { q: "Naik ke kereta", a: "ご乗車（ごじょうしゃ）", b: "乗り場（のりば）", c: "発車する（はっしゃする）", d: "運転（うんてん）", answer: "a" },
+    { q: "Pencegahan Bencana", a: "防災（ぼうさい）", b: "迷惑（めいわく）", c: "地震（じしん）", d: "訓練（くんれん）", answer: "a" },
+    { q: "Kondisi; syarat", a: "条件（じょうけん）", b: "貸し出し（かしだし）", c: "申し込む（もうしこむ）", d: "延期する（えんきする）", answer: "a" },
+    { q: "Permintaan", a: "お願い（おねがい）", b: "祭り（まつり）", c: "寄付（きふ）", d: "希望（きぼう）", answer: "a" },
+    { q: "Memungut", a: "拾う（ひろう）", b: "延期（えんき）", c: "点検（てんけん）", d: "中止（ちゅうし）", answer: "a" },
+    { q: "Balai warga", a: "公民館（こうみんかん）", b: "道の駅（みちのえき）", c: "市役所（しやくしょ）", d: "市民センター（しみんセンター）", answer: "a" },
+    { q: "Mengadakan", a: "行う（おこなう）", b: "延期する（えんきする）", c: "予定する（よていする）", d: "開く（ひらく）", answer: "a" },
+    { q: "Sedang dijual; dalam masa penjualan", a: "販売中（はんばいちゅう）", b: "生産する（せいさんする）", c: "使用する（しようする）", d: "輪になる（わになる）", answer: "a" },
+    { q: "Pekerjaan perbaikan saluran air", a: "水道工事（すいどうこうじ）", b: "男性（だんせい）", c: "断水する（だんすいする）", d: "水道（すいどう）", answer: "a" },
+    { q: "Latihan", a: "訓練（くんれん）", b: "掃除（そうじ）", c: "防災（ぼうさい）", d: "条件（じょうけん）", answer: "a" },
+    { q: "Apabila", a: "場合（ばあい）", b: "くもり", c: "天気（てんき）", d: "雨天（うてん）", answer: "a" },
+    { q: "Amplop", a: "封筒（ふうとう）", b: "手紙（てがみ）", c: "内容（ないよう）", d: "ポスト", answer: "a" },
+    { q: "Hari ini", a: "本日", b: "昨日", c: "明日", d: "今", answer: "a" },
+    { q: "Kerja sama", a: "協力（きょうりょく）", b: "世界（せかい）", c: "国際（こくさい）", d: "観光（かんこう）", answer: "a" },
+    { q: "mencoba", a: "体験（たいけん）", b: "ふれあい", c: "遊び（あそび）", d: "運動（うんどう）", answer: "a" },
+    { q: "Konter informasi wisata; gerai", a: "観光紹介（かんこうしょうかい）", b: "屋台（やたい）", c: "民族衣装（みんぞくいしょう）", d: "国際交流（こくさいこうりゅう）", answer: "a" },
+    { q: "Harga tiket masuk", a: "入場料（にゅうじょうりょう）", b: "受け付け（うけつけ）", c: "主催（しゅさい）", d: "本部（ほんぶ）", answer: "a" },
+    { q: "Masih", a: "まだ", b: "かなり", c: "意外に（いがいに）", d: "たぶん", answer: "a" },
+    { q: "diharapkan tidak melakukan", a: "遠慮する（えんりょする）", b: "延期する（えんきする）", c: "見学する（けんがくする）", d: "演奏する（えんそうする）", answer: "a" },
+    { q: "Berkonsultasi", a: "相談する（そうだんする）", b: "協力する（きょうりょくする）", c: "参加する（さんかする）", d: "そうじする", answer: "a" },
+    { q: "Berdasarkan urutan tiba", a: "先着順（せんちゃくじゅん）", b: "屋台（やたい）", c: "順番に（じゅんばんに）", d: "販売（はんばい）", answer: "a" },
+    { q: "Video", a: "動画（どうが）", b: "通話（つうわ）", c: "携帯電話（けいたいでんわ）", d: "撮影（さつえい）", answer: "a" },
+    { q: "Mengeset; mengatur", a: "設定する（せっていする）", b: "楽器（がっき）", c: "電源（でんげん）", d: "電話（でんわ）", answer: "a" },
+    { q: "Musim", a: "季節（きせつ）", b: "梅雨（つゆ）", c: "四季（しき）", d: "天気（てんき）", answer: "a" },
+    { q: "Hari tahun baru", a: "正月（しょうがつ）", b: "七夕（たなばた）", c: "行事（ぎょうじ）", d: "体験（たいけん）", answer: "a" },
+    { q: "Memasang; memasang dekorasi", a: "飾りをつける（かざりをつける）", b: "お祝いする（おいわいする）", c: "踊る（おどる）", d: "遊ぶ（あそぶ）", answer: "a" },
+    { q: "Meriah; semarak", a: "盛り上がる（もりあがる）", b: "飾りをつける（かざりをつける）", c: "おしゃれをする", d: "歌う（うたう）", answer: "a" },
+    { q: "Selalu", a: "いつも", b: "特別な（とくべつな）", c: "大切な（たいせつな）", d: "大変な（たいへんな）", answer: "a" },
+    { q: "Perayaan", a: "お祝い（おいわい）", b: "行事（ぎょうじ）", c: "飾り（かざり）", d: "断食（だんじき）", answer: "a" },
+    { q: "Misalnya", a: "例えば（たとえば）", b: "意外に（いがいに）", c: "だから", d: "たぶん", answer: "a" },
+    { q: "pada hari itu", a: "当日（とうじつ）", b: "平日（へいじつ）", c: "休日（きゅうじつ）", d: "1日（いちにち）", answer: "a" },
+    { q: "merasakan; menikmati", a: "味わう（あじわう）", b: "かけ合う（かけあう）", c: "食べる（たべる）", d: "焼く（やく）", answer: "a" },
+    { q: "Tradisional", a: "伝統的（でんとうてき）", b: "古い（ふるい）", c: "式（しき）", d: "お正月（おしょうがつ）", answer: "a" },
+    { q: "Kebudayaan", a: "文化（ぶんか）", b: "季節（きせつ）", c: "行事（ぎょうじ）", d: "おめでたい", answer: "a" },
+    { q: "impresi; kesan", a: "感想（かんそう）", b: "感動（かんどう）", c: "思い出（おもいで）", d: "計画（けいかく）", answer: "a" },
+    { q: "Tidak mencolok", a: "地味な（じみな）", b: "暗い（くらい）", c: "感じ（かんじ）", d: "味（あじ）", answer: "a" },
+    { q: "rekan kerja", a: "同僚（どうりょう）", b: "友だち（ともだち）", c: "部下（ぶか）", d: "担当（たんとう）", answer: "a" },
+    { q: "orang itu sendiri; orangnya", a: "本人（ほんにん）", b: "他人（たにん）", c: "その人（そのひと）", d: "ひとり", answer: "a" },
+    { q: "Kebiasaan", a: "習慣（しゅうかん）", b: "一週間（いっしゅうかん）", c: "毎日（まいにち）", d: "生活（せいかつ）", answer: "a" },
+    { q: "Semuanya", a: "全員（ぜんいん）", b: "全会（ぜんかい）", c: "全国（ぜんこく）", d: "全面（ぜんめん）", answer: "a" },
+    { q: "Aneh", a: "不思議な（ふしぎな）", b: "おもしろい", c: "楽しい（たのしい）", d: "ひどい", answer: "a" },
+    { q: "serius; rajin", a: "まじめな", b: "まね", c: "ちゃんと", d: "嫌な（いやな）", answer: "a" },
+    { q: "menaati peraturan", a: "守る（まもる）", b: "話す（はなす）", c: "流す（ながす）", d: "待つ（まつ）", answer: "a" },
+    { q: "tentu saja", a: "もちろん", b: "たぶん", c: "必ず（かならず）", d: "ちゃんと", answer: "a" },
+    { q: "berisik; bising", a: "うるさい", b: "臭い（におい）", c: "めんどうくさい", d: "ひどい", answer: "a" },
+    { q: "Menyukai", a: "気に入る（きにいる）", b: "取る（とる）", c: "する", d: "なる", answer: "a" },
+    { q: "Percaya", a: "信じる（しんじる）", b: "まねをする", c: "信じられない（しんじられない）", d: "くり返す（くりかえす）", answer: "a" },
+    { q: "Menyusahkan", a: "めんどうくさい", b: "ひどい", c: "気に入る（きにいる）", d: "音を立てる（おとをたてる）", answer: "a" },
+    { q: "Pencuri", a: "泥棒（どろぼう）", b: "うるさい", c: "同僚（どうりょう）", d: "全面（ぜんめん）", answer: "a" },
+    { q: "Mencolok", a: "派手な（はでな）", b: "普通に（ふつうに）", c: "きれいな", d: "すてきな", answer: "a" },
+    { q: "Mencari", a: "探す（さがす）", b: "盗む（ぬすむ）", c: "試着する（しちゃくする）", d: "過ごす（すごす）", answer: "a" },
+    { q: "memindahkan; berpindah", a: "移動する（いどうする）", b: "動く（うごく）", c: "停める（とめる）", d: "とる", answer: "a" },
+    { q: "tiba-tiba", a: "急に（きゅうに）", b: "特別に（とくべつに）", c: "普通に（ふつうに）", d: "順番に（じゅんばんに）", answer: "a" },
+    { q: "Tadi", a: "さっき", b: "ただいま", c: "あとで", d: "最近（さいきん）", answer: "a" },
+    { q: "ciri-ciri", a: "特徴（とくちょう）", b: "特別な（とくべつな）", c: "得意（とくい）", d: "特急（とっきゅう）", answer: "a" },
+    { q: "Menyadari", a: "気づく（きづく）", b: "つながる", c: "見つかる（みつかる）", d: "気に入る（きにいる）", answer: "a" },
+    { q: "Informasi", a: "案内（あんない）", b: "連絡（れんらく）", c: "紹介（しょうかい）", d: "呼び出し（よびだし）", answer: "a" },
+    { q: "Memperpanjang", a: "延長する（えんちょうする）", b: "中止する（ちゅうしする）", c: "つながる", d: "見つかる（みつかる）", answer: "a" },
+    { q: "membuka; beroperasi", a: "営業する（えいぎょうする）", b: "買い物する（かいものする）", c: "開催する（かいさいする）", d: "販売する（はんばいする）", answer: "a" },
+    { q: "vacuum cleaner; penyedot debu", a: "掃除機（そうじき）", b: "洗濯機（せんたくき）", c: "扇風機（せんぷうき）", d: "電気製品（でんきせいひん）", answer: "a" },
+    { q: "Produk", a: "商品（しょうひん）", b: "価格（かかく）", c: "値段（ねだん）", d: "送料（そうりょう）", answer: "a" },
+    { q: "perlengkapan rumah tangga", a: "家電（かでん）", b: "電気屋（でんきや）", c: "家庭（かてい）", d: "電気製品（でんきせいひん）", answer: "a" },
+    { q: "kondisi", a: "状態（じょうたい）", b: "手続き（てつづき）", c: "購入（こうにゅう）", d: "機能（きのう）", answer: "a" },
+    { q: "pengecasan; isi ulang daya", a: "充電（じゅうでん）", b: "連続（れんぞく）", c: "電気製品（でんきせいひん）", d: "延長（えんちょう）", answer: "a" },
+    { q: "Perpustakaan", a: "図書館（としょかん）", b: "公共（こうきょう）", c: "施設（しせつ）", d: "施設間（しせつかん）", answer: "a" },
+    { q: "Fasilitas", a: "施設（しせつ）", b: "公共（こうきょう）", c: "図書館（としょかん）", d: "施設間（しせつかん）", answer: "a" },
+    { q: "Planetarium", a: "プラネタリウム", b: "インフォメーション", c: "パンフレット", d: "メイン", answer: "a" },
+    { q: "Mendirikan", a: "建てる（たてる）", b: "できる", c: "展示する（てんじする）", d: "空いている（あいている）", answer: "a" },
+    { q: "Menggunakan", a: "利用する（りようする）", b: "かかる", c: "返す（かえす）", d: "ついている", answer: "a" },
+    { q: "Menerima", a: "受け取る（うけとる）", b: "指定（してい）", c: "お引き出し（おひきだし）", d: "紙幣（しへい）", answer: "a" },
+    { q: "Melepas", a: "はずす", b: "申し込み（もうしこみ）", c: "再配達（さいはいたつ）", d: "洗う（あらう）", answer: "a" },
+    { q: "Menginput", a: "入力する（にゅうりょくする）", b: "記録（きろく）", c: "相談する（そうだんする）", d: "暮らす（くらす）", answer: "a" },
+    { q: "Mendaftar", a: "申し込む（もうしこむ）", b: "受け取る（うけとる）", c: "洗う（あらう）", d: "はずす", answer: "a" },
+    { q: "Tetangga", a: "近所（きんじょ）", b: "近い（ちかい）", c: "通訳（つうやく）", d: "自動（じどう）", answer: "a" },
+    { q: "Wastafel; bak cuci rambut", a: "洗面台（せんめんだい）", b: "洗う（あらう）", c: "前髪（まえがみ）", d: "シャンプー台（シャンプーだい）", answer: "a" },
+    { q: "Cermin", a: "鏡（かがみ）", b: "当日（とうじつ）", c: "ひげ剃り（ひげそり）", d: "カット", answer: "a" },
+    { q: "Batas waktu penyimpanan", a: "保管期間（ほかんきかん）", b: "保管（ほかん）", c: "書留（かきとめ）", d: "配達日（はいたつび）", answer: "a" },
+    { q: "Kode pos", a: "郵便番号（ゆうびんばんごう）", b: "郵便（ゆうびん）", c: "郵便局（ゆうびんきょく）", d: "宅配便（たくはいびん）", answer: "a" },
+    { q: "Penghematan listrik", a: "節電（せつでん）", b: "電気（でんき）", c: "設定（せってい）", d: "節約（せつやく）", answer: "a" },
+    { q: "My bag", a: "マイバック", b: "マイストーリー", c: "マイストロー", d: "マイボトル", answer: "a" },
+    { q: "Lingkungan", a: "環境（かんきょう）", b: "エコ", c: "節水（せっすい）", d: "資源（しげん）", answer: "a" },
+    { q: "Kertas", a: "紙（かみ）", b: "髪（かみ）", c: "新聞（しんぶん）", d: "紙パック（かみパック）", answer: "a" },
+    { q: "Memilah", a: "分別する（ぶんべつする）", b: "分け方（わけかた）", c: "分ける（わける）", d: "まとめる", answer: "a" },
+    { q: "Mengurangi", a: "減らす（へらす）", b: "持参（じさん）", c: "消す（けす）", d: "止める（とめる）", answer: "a" },
+    { q: "Menurunkan", a: "下げる（さげる）", b: "上がる（あがる）", c: "止める（とめる）", d: "節約する（せつやくする）", answer: "a" }
+];
+
+// ===== SESI 1 TAMBAHAN: INDONESIA → HIRAGANA (5 SOAL) =====
+const SESI1_TAMBAHAN = [
+    { q: "Angin topan", answer: "たいふう", wrongs: ["たいよう", "たいりく", "たいへん"] },
+    { q: "Menumpuk; (salju menumpuk)", answer: "つもる", wrongs: ["つくる", "つまる", "つづく"] },
+    { q: "Laporan darurat", answer: "きんきゅうそくほう", wrongs: ["きんきゅうれんらく", "そくほう", "ほうこく"] },
+    { q: "Mengungsi; evakuasi", answer: "ひなんする", wrongs: ["ひなん", "にげる", "いどうする"] },
+    { q: "Apapun yang terjadi", answer: "ぜったいに", wrongs: ["なにがあっても", "かならず", "きっと"] }
+];
+
+// ===== VARIABLES =====
+let questions = [];
+let currentIndex = 0;
+let score = 0;
+let timer = 10;
+let timerInterval = null;
+let isAnswered = false;
+let wrongAnswers = [];
+const TOTAL = 145;
+let userNama = '';
+let userKelas = '';
+let saveTimeout = null;
+
+// ===== LOCAL STORAGE KEYS =====
+const STORAGE_KEY = 'kuis_bab15_progress';
+const STORAGE_IDENTITAS = 'kuis_bab15_identitas';
+
+// ===== GOOGLE APPS SCRIPT URL =====
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxcyG5HJMtK0ZCMDyP1rFmXwJrxQpY5hOHOwIYU66h6cbxit_cKBJK9nuohzxDk28o/exec';
+
+// ===== DOM =====
+const startScreen = document.getElementById('startScreen');
+const quizScreen = document.getElementById('quizScreen');
+const resultScreen = document.getElementById('resultScreen');
+const mainText = document.getElementById('mainText');
+const optionsContainer = document.getElementById('optionsContainer');
+const feedback = document.getElementById('feedback');
+const btnNext = document.getElementById('btnNext');
+const timerDisplay = document.getElementById('timerDisplay');
+const correctCount = document.getElementById('correctCount');
+const currentNum = document.getElementById('currentNum');
+const totalNum = document.getElementById('totalNum');
+const progressFill = document.getElementById('progressFill');
+const qNumber = document.getElementById('qNumber');
+const finalScore = document.getElementById('finalScore');
+const resultName = document.getElementById('resultName');
+const resultTitle = document.getElementById('resultTitle');
+const resultDesc = document.getElementById('resultDesc');
+const wrongList = document.getElementById('wrongList');
+const sessionBadge = document.getElementById('sessionBadge');
+const sessionInfo = document.getElementById('sessionInfo');
+const score1 = document.getElementById('score1');
+const inputNama = document.getElementById('inputNama');
+const inputKelas = document.getElementById('inputKelas');
+const btnMulai = document.getElementById('btnMulai');
+const errorIdentitas = document.getElementById('errorIdentitas');
+const saveStatus = document.getElementById('saveStatus');
+const saveIndicator = document.getElementById('saveIndicator');
+
+// ===== SAVE PROGRESS FUNCTIONS =====
+function showSaveIndicator() {
+    saveIndicator.classList.add('show');
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+        saveIndicator.classList.remove('show');
+    }, 1500);
+}
+
+function saveProgress() {
+    try {
+        const progress = {
+            questions: questions,
+            currentIndex: currentIndex,
+            score: score,
+            wrongAnswers: wrongAnswers,
+            userNama: userNama,
+            userKelas: userKelas,
+            timestamp: new Date().toISOString()
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+        showSaveIndicator();
+    } catch (e) {
+        console.log('Gagal menyimpan progress:', e);
+    }
+}
+
+function loadProgress() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            const progress = JSON.parse(saved);
+            if (progress && progress.questions && progress.currentIndex < progress.questions.length) {
+                return progress;
+            }
+        }
+    } catch (e) {
+        console.log('Gagal memuat progress:', e);
+    }
+    return null;
+}
+
+function clearProgress() {
+    try {
+        localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+        console.log('Gagal menghapus progress:', e);
+    }
+}
+
+function saveIdentitas() {
+    try {
+        localStorage.setItem(STORAGE_IDENTITAS, JSON.stringify({
+            nama: userNama,
+            kelas: userKelas
+        }));
+    } catch (e) {
+        console.log('Gagal menyimpan identitas:', e);
+    }
+}
+
+function loadIdentitas() {
+    try {
+        const saved = localStorage.getItem(STORAGE_IDENTITAS);
+        if (saved) {
+            const data = JSON.parse(saved);
+            if (data.nama) {
+                inputNama.value = data.nama;
+                userNama = data.nama;
+            }
+            if (data.kelas) {
+                inputKelas.value = data.kelas;
+                userKelas = data.kelas;
+            }
+        }
+    } catch (e) {
+        console.log('Gagal memuat identitas:', e);
+    }
+}
+
+// ===== LOGIC =====
+function submitIdentitas() {
+    const nama = inputNama.value.trim();
+    const kelas = inputKelas.value.trim();
+    
+    if (nama === '' || kelas === '') {
+        errorIdentitas.classList.add('show');
+        return;
+    }
+    
+    errorIdentitas.classList.remove('show');
+    userNama = nama;
+    userKelas = kelas;
+    saveIdentitas();
+    btnMulai.disabled = true;
+    btnMulai.textContent = '⏳ Memuat...';
+    
+    setTimeout(() => {
+        startQuiz();
+    }, 500);
+}
+
+function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+function buildQuestions() {
+    // Sesi 1: Indonesia → Jepang (140) + Indonesia → Hiragana (5) = 145
+    const sesi1a = shuffle([...KOTOBA]).map(q => ({ ...q, mode: 'id_to_jp' }));
+    const sesi1b = shuffle([...SESI1_TAMBAHAN]).map(q => ({ ...q, mode: 'id_to_hiragana' }));
+    return [...sesi1a, ...sesi1b];
+}
+
+function loadQuestion() {
+    if (currentIndex >= questions.length) { endQuiz(); return; }
+
+    const q = questions[currentIndex];
+    
+    timer = 10;
+    timerDisplay.textContent = timer;
+    timerDisplay.classList.remove('warning');
+
+    sessionBadge.innerHTML = '🇮🇩→🇯🇵 <span class="sub">Sesi 1 • PG</span>';
+    sessionBadge.className = 'session-badge';
+    
+    if (q.mode === 'id_to_jp') {
+        sessionInfo.textContent = '🇮🇩 Indonesia → 🇯🇵 Jepang (Pilih jawaban)';
+        mainText.innerHTML = `<span class="ind">${q.q}</span>`;
+        
+        const opts = shuffle([q.a, q.b, q.c, q.d]);
+        optionsContainer.innerHTML = '';
+        optionsContainer.style.display = 'grid';
+        opts.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.dataset.value = opt;
+            btn.onclick = () => selectOption(btn, opt, q[ q.answer ]);
+            optionsContainer.appendChild(btn);
+        });
+    } else {
+        // id_to_hiragana
+        sessionInfo.textContent = '🇮🇩 Indonesia → ひ Hiragana (Pilih cara baca)';
+        mainText.innerHTML = `<span class="ind">${q.q}</span>`;
+        
+        const opts = shuffle([q.answer, ...q.wrongs]);
+        optionsContainer.innerHTML = '';
+        optionsContainer.style.display = 'grid';
+        opts.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.dataset.value = opt;
+            btn.onclick = () => selectOption(btn, opt, q.answer);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    qNumber.textContent = `Soal ${currentIndex + 1} dari ${TOTAL}`;
+    currentNum.textContent = currentIndex + 1;
+    totalNum.textContent = TOTAL;
+    progressFill.style.width = ((currentIndex) / TOTAL * 100) + '%';
+
+    isAnswered = false;
+    feedback.className = 'feedback';
+    feedback.style.display = 'none';
+    btnNext.style.display = 'none';
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        timer--;
+        timerDisplay.textContent = timer;
+        if (timer <= 3) timerDisplay.classList.add('warning');
+        if (timer <= 0) {
+            clearInterval(timerInterval);
+            if (!isAnswered) {
+                isAnswered = true;
+                const btns = document.querySelectorAll('.option-btn');
+                let correctAns;
+                if (q.mode === 'id_to_jp') correctAns = q[ q.answer ];
+                else correctAns = q.answer;
+                btns.forEach(b => { b.classList.add('disabled'); if (b.dataset.value === correctAns) b.classList.add('show-correct'); });
+                feedback.className = 'feedback show wrong';
+                feedback.textContent = `⏰ Waktu habis! Jawaban: ${correctAns}`;
+                feedback.style.display = 'block';
+                wrongAnswers.push({ question: q, yourAnswer: '(tidak dijawab)', correct: correctAns });
+                btnNext.style.display = 'block';
+                saveProgress();
+            }
+        }
+    }, 1000);
+}
+
+function selectOption(btn, selected, correctAns) {
+    if (isAnswered) return;
+    isAnswered = true;
+    clearInterval(timerInterval);
+    timerDisplay.classList.remove('warning');
+    const btns = document.querySelectorAll('.option-btn');
+    btns.forEach(b => b.classList.add('disabled'));
+    
+    if (selected === correctAns) {
+        btn.classList.add('correct');
+        score++;
+        correctCount.textContent = score;
+        feedback.className = 'feedback show correct';
+        feedback.textContent = '✅ Benar!';
+    } else {
+        btn.classList.add('wrong');
+        btns.forEach(b => { if (b.dataset.value === correctAns) b.classList.add('show-correct'); });
+        feedback.className = 'feedback show wrong';
+        feedback.textContent = '❌ Salah! Jawaban: ' + correctAns;
+        wrongAnswers.push({ question: questions[currentIndex], yourAnswer: selected, correct: correctAns });
+    }
+    feedback.style.display = 'block';
+    btnNext.style.display = 'block';
+    saveProgress();
+}
+
+function nextQuestion() {
+    currentIndex++;
+    if (currentIndex >= questions.length) { endQuiz(); } else { loadQuestion(); }
+}
+
+function endQuiz() {
+    clearInterval(timerInterval);
+    
+    quizScreen.classList.add('hidden');
+    resultScreen.style.display = 'block';
+    finalScore.textContent = score;
+    
+    resultName.textContent = `👤 ${userNama} (${userKelas})`;
+    
+    score1.textContent = score;
+
+    const pct = (score / TOTAL) * 100;
+    let title, desc;
+    if (pct === 100) { title = '🏆 Sempurna!'; desc = 'Kamu menguasai semua kosakata!'; }
+    else if (pct >= 80) { title = '🌟 Sangat Bagus!'; desc = 'Kamu sangat paham kosakata!'; }
+    else if (pct >= 60) { title = '👍 Cukup Baik!'; desc = 'Terus belajar, semangat!'; }
+    else if (pct >= 40) { title = '📖 Terus Belajar!'; desc = 'Jangan menyerah, coba lagi!'; }
+    else { title = '💪 Semangat!'; desc = 'Coba lagi, pasti bisa!'; }
+    resultTitle.textContent = title;
+    resultDesc.textContent = desc;
+
+    wrongList.innerHTML = '';
+    if (wrongAnswers.length === 0) {
+        wrongList.innerHTML = '<div class="item">✅ Semua jawaban benar! 🎉</div>';
+    } else {
+        wrongList.innerHTML = `<div style="font-weight:600;margin-bottom:6px;color:#e94560;">❌ ${wrongAnswers.length} salah:</div>`;
+        wrongAnswers.forEach((w) => {
+            const div = document.createElement('div');
+            div.className = 'item';
+            let displayQ = w.question.q;
+            div.innerHTML = `${displayQ}<br><span style="color:#e74c3c;">Kamu: ${w.yourAnswer}</span> | <span style="color:#2ecc71;">Benar: ${w.correct}</span>`;
+            wrongList.appendChild(div);
+        });
+    }
+
+    saveStatus.innerHTML = '⏳ Menyimpan data...';
+    saveStatus.style.color = '#f39c12';
+    
+    kirimData();
+    clearProgress();
+}
+
+function kirimData() {
+    const data = {
+        Bab: "Bab 15 - Sesi 1 PG",
+        Nama: userNama,
+        Kelas: userKelas,
+        Skor: score,
+        Total: TOTAL,
+        PG_Benar: score,
+        Essay_Benar: 0,
+        Jawaban_Salah: wrongAnswers.map(w => w.correct).join('; ') || 'Tidak ada'
+    };
+
+    fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(() => {
+        saveStatus.innerHTML = '✅ Data telah disimpan ke Google Sheets';
+        saveStatus.style.color = '#2ecc71';
+    })
+    .catch(err => {
+        console.log('Error:', err);
+        saveStatus.innerHTML = '⚠️ Gagal menyimpan ke Google Sheets (periksa koneksi)';
+        saveStatus.style.color = '#e74c3c';
+    });
+}
+
+function startQuiz() {
+    const savedProgress = loadProgress();
+    
+    if (savedProgress && savedProgress.userNama === userNama && savedProgress.userKelas === userKelas) {
+        if (confirm(`📂 Ditemukan progress tersimpan untuk ${userNama}.\nLanjutkan dari soal ${savedProgress.currentIndex + 1}?`)) {
+            questions = savedProgress.questions;
+            currentIndex = savedProgress.currentIndex;
+            score = savedProgress.score;
+            wrongAnswers = savedProgress.wrongAnswers;
+            correctCount.textContent = score;
+            
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            resultScreen.style.display = 'none';
+            loadQuestion();
+            return;
+        } else {
+            clearProgress();
+        }
+    }
+    
+    questions = buildQuestions();
+    currentIndex = 0;
+    score = 0;
+    wrongAnswers = [];
+    correctCount.textContent = '0';
+    startScreen.classList.add('hidden');
+    quizScreen.classList.remove('hidden');
+    resultScreen.style.display = 'none';
+    saveProgress();
+    loadQuestion();
+}
+
+function restartQuiz() {
+    resultScreen.style.display = 'none';
+    startScreen.classList.remove('hidden');
+    quizScreen.classList.add('hidden');
+    score = 0;
+    currentIndex = 0;
+    wrongAnswers = [];
+    correctCount.textContent = '0';
+    clearInterval(timerInterval);
+    clearProgress();
+    inputNama.value = '';
+    inputKelas.value = '';
+    userNama = '';
+    userKelas = '';
+    btnMulai.disabled = false;
+    btnMulai.textContent = 'Mulai Kuis 🚀';
+}
+
+window.addEventListener('beforeunload', function(e) {
+    if (currentIndex > 0 && currentIndex < questions.length) {
+        saveProgress();
+        e.preventDefault();
+        e.returnValue = 'Kuis sedang berlangsung. Yakin ingin keluar?';
+        return e.returnValue;
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadIdentitas();
+});
+</script>
+
+</body>
+</html>
